@@ -21,6 +21,17 @@ void SensorManager::action(JsonObject& json)
         {
             debug("failed to setup sensor");
         }
+        else if (json.containsKey("setup_id"))
+        {
+            StaticJsonBuffer<256> jsonBuffer;
+            JsonObject& message = jsonBuffer.createObject();
+            JsonObject& submessage = jsonBuffer.createObject();
+            submessage["pin"] = json["pin"].as<int>();
+            submessage["action"] = "created";
+            submessage["setup_id"] = json["setup_id"].as<int>();
+            message["sensor"] = submessage;
+            myComm->sendMessage(message);
+        }
     }
     else if (strcmp(action, "clear") == 0)
     {
@@ -107,10 +118,10 @@ bool SensorManager::create(JsonObject& params)
 
             if (params.containsKey("mapping"))
             {
-                JsonArray& mapping = params.get<JsonArray>("mapping");
+                JsonArray& mapping = params["mapping"].asArray();
                 for (int j = 0; j < mapping.size(); j++)
                 {
-                    JsonObject& mapping_params = mapping.get<JsonObject>(j);
+                    JsonObject& mapping_params = mapping[j].as<JsonObject&>();
                     char *senMem=sensors.append();
                     if(!memCheck(senMem))
                     {

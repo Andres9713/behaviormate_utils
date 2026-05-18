@@ -75,7 +75,7 @@ void NetComm::reset(int addr)
 }
 
 
-void NetComm::message_callback(int packetSize, char* msg_buffer)
+bool NetComm::message_callback(int packetSize, char* msg_buffer)
 {
     //if (this->src_port != Udp.remotePort())
     //{
@@ -89,15 +89,40 @@ void NetComm::message_callback(int packetSize, char* msg_buffer)
         //this->sendMessage("starting");
     //}
 
-    Udp.read(packetBuffer, 1024);
+    int readSize = packetSize;
+    if (readSize >= NETCOMM_PACKET_BUFFER_SIZE)
+    {
+        readSize = NETCOMM_PACKET_BUFFER_SIZE - 1;
+    }
+
+    int bytesRead = Udp.read(packetBuffer, readSize);
+    if (bytesRead < 0)
+    {
+        bytesRead = 0;
+    }
+
+    packetBuffer[bytesRead] = '\0';
+
+    if (packetSize >= NETCOMM_PACKET_BUFFER_SIZE)
+    {
+        sprintf(msg_buffer,
+            "{\"error\":\"udp packet too large\",\"size\":%d}", packetSize);
+        this->sendMessage(msg_buffer);
+        return false;
+    }
+
     //TODO: Why is this necessary?
     if (packetSize == 116 || packetSize == 100 || packetSize == 212)
     {
-        memcpy(&packetBuffer[packetSize], ",", 1);
-        packetSize++;
+        if ((bytesRead + 1) < NETCOMM_PACKET_BUFFER_SIZE)
+        {
+            memcpy(&packetBuffer[bytesRead], ",", 1);
+            bytesRead++;
+            packetBuffer[bytesRead] = '\0';
+        }
     }
-    packetBuffer[packetSize] = '\0';
-    strcpy(msg_buffer, packetBuffer);
+    memcpy(msg_buffer, packetBuffer, bytesRead + 1);
+    return true;
 }
 
 void NetComm::sendMessage(const char* textToSend)
@@ -111,8 +136,7 @@ bool NetComm::update(char* msg_buffer)
 {
     int packetSize = Udp.parsePacket();
     if (packetSize) {
-        this->message_callback(packetSize, msg_buffer);
-        return true;
+        return this->message_callback(packetSize, msg_buffer);
     }
 
     return false;

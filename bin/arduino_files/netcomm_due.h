@@ -9,6 +9,7 @@
 
 #define MAC_LEN 6
 #define IP_LEN 4
+#define NETCOMM_PACKET_BUFFER_SIZE 1024
 
 class NetComm
 {
@@ -18,7 +19,7 @@ public:
     void reset(int addr=0);
     void sendMessage(const char* textToSend);
     bool update(char* msg_buffer);
-    void message_callback(int packetSize, char* msg_buffer);
+    bool message_callback(int packetSize, char* msg_buffer);
 
 private:
     int d_port;
@@ -27,6 +28,6 @@ private:
     byte d_ip[IP_LEN];
     byte d_mac[MAC_LEN];
     EthernetUDP Udp;
-    char packetBuffer[1024];
+    char packetBuffer[NETCOMM_PACKET_BUFFER_SIZE];
 };
 #endif

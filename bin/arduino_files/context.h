@@ -38,6 +38,7 @@ protected:
     unsigned long activate_time;
     unsigned long timeout;
     int frequency;
+    int setup_id;
     void error(char* msg);
     bool memCheck(char* mem);
 

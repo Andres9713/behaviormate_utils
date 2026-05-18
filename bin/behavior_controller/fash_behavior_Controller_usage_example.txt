@@ -1,0 +1,3 @@
+cd E:\Dropbox\behaviorMate\behaviorMate-StabilityAG\behaviormate_utils-main\bin\behavior_controller
+
+powershell -ExecutionPolicy Bypass -File .\flash_behavior_controller.ps1 -Port COM7

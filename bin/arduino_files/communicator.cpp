@@ -5,6 +5,9 @@ Communicator::Communicator(int baudRate, bool debug, int addr)
     this->debug = debug;
     Serial.begin(baudRate);
     nc = new (ncMem) NetComm(addr);
+    heartbeatCounter = 0;
+    lastInboundMillis = 0;
+    lastOutboundMillis = millis();
 }
 
 void Communicator::sendMessage(const char* msg)
@@ -36,8 +39,10 @@ void Communicator::sendMessage(JsonObject& json)
     json["millis"] = millis();
     //json.printTo(Serial);
     //Serial.println();
-    json.printTo(this->message_buffer);
+    json.printTo(this->message_buffer, sizeof(this->message_buffer));
+    this->message_buffer[sizeof(this->message_buffer) - 1] = '\0';
     nc->sendMessage(this->message_buffer);
+    lastOutboundMillis = millis();
 }
 
 void Communicator::debugMessage(JsonObject& json)
@@ -57,8 +62,10 @@ void Communicator::sendMessage(const char* key, int msg)
     //message.printTo(Serial);
     //Serial.println();
 
-    message.printTo(this->message_buffer);
+    message.printTo(this->message_buffer, sizeof(this->message_buffer));
+    this->message_buffer[sizeof(this->message_buffer) - 1] = '\0';
     nc->sendMessage(this->message_buffer);
+    lastOutboundMillis = millis();
 }
 
 void Communicator::sendMessage(
@@ -73,8 +80,10 @@ void Communicator::sendMessage(
     message["millis"] = millis();
     message[type] = submessage;
 
-    message.printTo(this->message_buffer);
+    message.printTo(this->message_buffer, sizeof(this->message_buffer));
+    this->message_buffer[sizeof(this->message_buffer) - 1] = '\0';
     nc->sendMessage(this->message_buffer);
+    lastOutboundMillis = millis();
 }
 
 void Communicator::debugMessage(const char* key, int msg)
@@ -96,6 +105,7 @@ bool Communicator::readSerial(int maxChars)
     
     if(nc->update(qBuffer))
     {
+        lastInboundMillis = millis();
         messageQueue.enqueue();
         return true;
     }
@@ -129,6 +139,18 @@ bool Communicator::action(JsonObject& messageJson)
     if (strcmp(action, "test") == 0)
     {
         sendMessage("communicator", "test", "passed");
+    }
+    else if (strcmp(action, "heartbeat") == 0)
+    {
+        StaticJsonBuffer<256> jsonBuffer;
+        JsonObject& json = jsonBuffer.createObject();
+        JsonObject& submessage = jsonBuffer.createObject();
+        submessage["heartbeat"] = messageJson["id"].as<unsigned long>();
+        submessage["status"] = "ok";
+        submessage["last_inbound"] = lastInboundMillis;
+        submessage["last_outbound"] = lastOutboundMillis;
+        json["communicator"] = submessage;
+        sendMessage(json);
     }
     else if (strcmp(action, "debug_mode") == 0)
     {
@@ -187,4 +209,33 @@ void Communicator::dequeueMessage()
 void Communicator::reset_nc(int addr)
 {
     nc->reset(addr);
+}
+
+void Communicator::sendHeartbeatIfIdle()
+{
+    unsigned long now = millis();
+    if ((now - lastOutboundMillis) < HEARTBEAT_INTERVAL_MS)
+    {
+        return;
+    }
+
+    StaticJsonBuffer<256> jsonBuffer;
+    JsonObject& json = jsonBuffer.createObject();
+    JsonObject& submessage = jsonBuffer.createObject();
+    submessage["heartbeat"] = heartbeatCounter++;
+    submessage["status"] = "idle";
+    submessage["last_inbound"] = lastInboundMillis;
+    submessage["last_outbound"] = lastOutboundMillis;
+    json["communicator"] = submessage;
+    sendMessage(json);
+}
+
+unsigned long Communicator::getLastInboundMillis()
+{
+    return lastInboundMillis;
+}
+
+unsigned long Communicator::getLastOutboundMillis()
+{
+    return lastOutboundMillis;
 }

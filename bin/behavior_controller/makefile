@@ -8,7 +8,6 @@ BUILD = $(OUT_DIR)/behavior_controller.ino
 LICENSE = ../license_summary.txt
 
 HEADERS = network_settings.h \
-          ../arduino_files/op_new.h \
           ../arduino_files/staticsimplelist.h \
           ../arduino_files/simplearrayqueue.h \
           ../arduino_files/netcomm_due.h \
@@ -35,8 +34,7 @@ HEADERS = network_settings.h \
 
 HEADER_LIST := $(OUT_DIR)/headers
 
-SOURCES = ../arduino_files/op_new.cpp \
-          ../arduino_files/piezoport.cpp \
+SOURCES = ../arduino_files/piezoport.cpp \
           ../arduino_files/lickport.cpp \
           ../arduino_files/irport.cpp\
           ../arduino_files/cap1188.cpp \

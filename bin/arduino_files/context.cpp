@@ -11,6 +11,7 @@ Context::Context(const char* aId,
     activate_time = 0;
     timeout = 0;
     frequency = 0;
+    setup_id = -1;
 
     initMessages();
 }
@@ -28,6 +29,12 @@ Context::Context(const char* aId,
     activate_time = 0;
     timeout = 0;
     frequency = 0;
+    setup_id = -1;
+
+    if (params.containsKey("setup_id"))
+    {
+        setup_id = params["setup_id"].as<int>();
+    }
 
     if (params.containsKey("valves"))
     {
@@ -82,6 +89,10 @@ void Context::initMessages()
     JsonObject& create_subjson = this->jsonBuffer.createObject();
     create_subjson["id"] = this->id;
     create_subjson["action"] = "created";
+    if (setup_id >= 0)
+    {
+        create_subjson["setup_id"] = setup_id;
+    }
     JsonObject& create_json = this->jsonBuffer.createObject();
     create_json["context"] = create_subjson;
     myComm->sendMessage(create_json);

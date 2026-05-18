@@ -10,6 +10,7 @@
 #define END_CHAR '\n'
 
 #define DEFAULT_MAX_READ 500
+#define HEARTBEAT_INTERVAL_MS 1000
 #define QUEUE_LENGTH 15
 #define SYSRESETREQ    (1<<2)
 #define VECTKEY        (0x05fa0000UL)
@@ -53,6 +54,9 @@ public:
     bool action(JsonObject& messageJson);
 
     void reset_nc(int addr=0);
+    void sendHeartbeatIfIdle();
+    unsigned long getLastInboundMillis();
+    unsigned long getLastOutboundMillis();
 
 private:
     bool debug;
@@ -65,6 +69,10 @@ private:
     
     NetComm *nc;
     char ncMem[sizeof(NetComm)];
+
+    unsigned long heartbeatCounter;
+    unsigned long lastInboundMillis;
+    unsigned long lastOutboundMillis;
 };
 
 #endif

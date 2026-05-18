@@ -33,7 +33,7 @@ void ContextManager::action(JsonObject& json)
             char buf[64];
             for (int i = 0; i < myContexts.length(); i++)
             {
-                sprintf(buf, "%s - %s, %i", json["id"].as<char*>(), myContexts.at(i)->getId(),
+                sprintf(buf, "%s - %s, %i", json["id"].asString(), myContexts.at(i)->getId(),
                     strcmp(myContexts.at(i)->getId(),json["id"].asString()));
                 debug(buf);
             }
@@ -47,7 +47,7 @@ void ContextManager::action(JsonObject& json)
             char buf[64];
             for (int i = 0; i < myContexts.length(); i++)
             {
-                sprintf(buf, "%s - %s, %i", json["id"].as<char*>(), myContexts.at(i)->getId(),
+                sprintf(buf, "%s - %s, %i", json["id"].asString(), myContexts.at(i)->getId(),
                     strcmp(myContexts.at(i)->getId(),json["id"].asString()));
                 debug(buf);
             }

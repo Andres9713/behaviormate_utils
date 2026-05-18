@@ -19,6 +19,13 @@
 
 #define SDA_PIN 20
 #define SCL_PIN 21
+#define WATCHDOG_TIMEOUT_MS 4000
+#define WATCHDOG_SLOW_CLOCK_HZ 256
+#define WATCHDOG_MAX_TICKS 4095
+#define WATCHDOG_RESTART_KEY 0xA5000000
+#define WATCHDOG_WDRSTEN (1u << 13)
+#define WATCHDOG_WDDBGHLT (1u << 28)
+#define WATCHDOG_WDIDLEHLT (1u << 29)
 
 static char commMem[sizeof(Communicator)];
 Communicator* communicator;
@@ -32,6 +39,31 @@ SensorManager* sensorManager;
 static char ctxtMMem[sizeof(ContextManager)];
 ContextManager* contextManager;
 
+static unsigned int watchdogTicks()
+{
+    unsigned long ticks = (WATCHDOG_TIMEOUT_MS * WATCHDOG_SLOW_CLOCK_HZ) / 1000;
+    if (ticks > WATCHDOG_MAX_TICKS)
+    {
+        ticks = WATCHDOG_MAX_TICKS;
+    }
+    return (unsigned int)ticks;
+}
+
+void watchdogSetup()
+{
+    unsigned int ticks = watchdogTicks();
+    WDT->WDT_MR = ticks |
+        (WATCHDOG_MAX_TICKS << 16) |
+        WATCHDOG_WDRSTEN |
+        WATCHDOG_WDDBGHLT |
+        WATCHDOG_WDIDLEHLT;
+}
+
+void resetWatchdog()
+{
+    WDT->WDT_CR = WATCHDOG_RESTART_KEY | WDT_CR_WDRSTT;
+}
+
 void debug(char* msg)
 {
     if (communicator != NULL)
@@ -42,6 +74,7 @@ void debug(char* msg)
 
 void setup()
 {
+    watchdogSetup();
     Serial1.begin(9600);
     pinMode(51, INPUT);
     //pinMode(47, INPUT);
@@ -55,8 +88,9 @@ void setup()
     StaticJsonBuffer<256> jsonBuffer;
     JsonObject& json = jsonBuffer.createObject();
     json["starting"] = GIT_REVISION;
+    json["reset_cause"] = (RSTC->RSTC_SR >> 8) & 0x7;
     communicator->sendMessage(json);
-    jsonBuffer.clear();
+    resetWatchdog();
 }
 
 void iterateJson(JsonObject& json)
@@ -142,6 +176,8 @@ void loop()
     }
 
     valveManager->update();
+    communicator->sendHeartbeatIfIdle();
+    resetWatchdog();
 
     /*
     if (digitalRead(47) != 1)

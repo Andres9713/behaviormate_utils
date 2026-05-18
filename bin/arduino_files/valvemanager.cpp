@@ -75,6 +75,18 @@ void ValveManager::action(JsonObject& json)
             createValve(pin);
         }
 
+        if (json.containsKey("setup_id"))
+        {
+            StaticJsonBuffer<256> jsonBuffer;
+            JsonObject& message = jsonBuffer.createObject();
+            JsonObject& submessage = jsonBuffer.createObject();
+            submessage["pin"] = pin;
+            submessage["action"] = "created";
+            submessage["setup_id"] = json["setup_id"].as<int>();
+            message["valve"] = submessage;
+            myComm->sendMessage(message);
+        }
+
         return;
     }
 
